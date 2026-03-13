@@ -1,23 +1,27 @@
 from flask import Flask, request, jsonify
+from kafka import KafkaProducer
+import json
 
 app = Flask(__name__)
 
-@app.route("/customer/signup", methods=["POST"])
+producer = KafkaProducer(
+    bootstrap_servers='localhost:9092',
+    value_serializer=lambda v: json.dumps(v).encode('utf-8')
+)
+
+@app.route('/customer/signup', methods=['POST'])
 def signup():
 
     data = request.json
 
     event = {
-        "customer_id": data.get("customer_id"),
-        "event": "SIGNUP"
+        "event_type": "customer_signup",
+        "data": data
     }
 
-    print("Customer event received:", event)
+    producer.send("customer-events", event)
 
-    return jsonify({
-        "status": "event processed",
-        "data": event
-    })
+    return jsonify({"status": "event sent to kafka"})
 
 
 if __name__ == "__main__":
